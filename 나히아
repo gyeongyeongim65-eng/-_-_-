@@ -1,0 +1,1030 @@
+<index html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>나히아 지뢰찾기 - PLUS ULTRA!</title>
+    <!-- 구글 폰트: 만화 스타일 느낌의 폰트 -->
+    <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        /* 나히아(나의 히어로 아카데미아) 테마 컬러 및 스타일 정의 */
+        :root {
+            --deku-green: #1b8a5a;
+            --deku-dark: #0f4c32;
+            --allmight-yellow: #ffd100;
+            --allmight-red: #e62429;
+            --allmight-blue: #0055a5;
+            --comic-black: #18181b;
+            --comic-bg: #f4f4f5;
+            --cell-hidden: #27272a;
+            --cell-revealed: #ffffff;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: var(--allmight-yellow);
+            /* 아메리칸 코믹스 스타일 하프톤 도트 패턴 배경 */
+            background-image: radial-gradient(var(--comic-black) 1.5px, transparent 1.5px), radial-gradient(var(--comic-black) 1.5px, var(--allmight-yellow) 1.5px);
+            background-size: 24px 24px;
+            background-position: 0 0, 12px 12px;
+            color: var(--comic-black);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 12px;
+            overflow-x: hidden;
+        }
+
+        /* 메인 게임 컨테이너 (만화 패널 스타일) */
+        .comic-container {
+            width: 100%;
+            max-width: 540px;
+            background-color: #ffffff;
+            border: 4px solid var(--comic-black);
+            box-shadow: 8px 8px 0px var(--comic-black);
+            border-radius: 12px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            position: relative;
+        }
+
+        /* 헤더 타이틀 */
+        header {
+            text-align: center;
+            background: linear-gradient(135deg, var(--deku-green) 0%, var(--deku-dark) 100%);
+            color: white;
+            padding: 12px 10px;
+            border: 3px solid var(--comic-black);
+            border-radius: 8px;
+            box-shadow: 4px 4px 0px var(--comic-black);
+            position: relative;
+        }
+
+        .badge {
+            display: inline-block;
+            background-color: var(--allmight-red);
+            color: var(--allmight-yellow);
+            font-family: 'Black Han Sans', sans-serif;
+            font-size: 0.85rem;
+            padding: 2px 10px;
+            border: 2px solid var(--comic-black);
+            border-radius: 20px;
+            transform: rotate(-2deg);
+            margin-bottom: 4px;
+            letter-spacing: 1px;
+        }
+
+        h1 {
+            font-family: 'Black Han Sans', sans-serif;
+            font-size: clamp(1.5rem, 6vw, 2.1rem);
+            letter-spacing: 1px;
+            text-shadow: 2px 2px 0px var(--comic-black), -1px -1px 0px var(--comic-black), 1px -1px 0px var(--comic-black), -1px 1px 0px var(--comic-black);
+            color: var(--allmight-yellow);
+        }
+
+        /* 난이도 선택 버튼 영역 */
+        .difficulty-bar {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .diff-btn {
+            font-family: 'Noto Sans KR', sans-serif;
+            font-weight: 900;
+            font-size: 0.85rem;
+            padding: 8px 4px;
+            background-color: #f4f4f5;
+            color: var(--comic-black);
+            border: 3px solid var(--comic-black);
+            border-radius: 8px;
+            box-shadow: 3px 3px 0px var(--comic-black);
+            cursor: pointer;
+            transition: transform 0.1s, background-color 0.15s;
+            text-align: center;
+        }
+
+        .diff-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0px var(--comic-black);
+        }
+
+        .diff-btn.active {
+            background-color: var(--allmight-blue);
+            color: white;
+        }
+
+        /* 상태 표시판 (빌런 수, 리셋 버튼, 타이머) */
+        .status-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: var(--comic-black);
+            color: white;
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 3px solid var(--comic-black);
+        }
+
+        .stat-box {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-family: 'Black Han Sans', sans-serif;
+            font-size: 1.3rem;
+            min-width: 75px;
+        }
+
+        .stat-box.right {
+            justify-content: flex-end;
+        }
+
+        .stat-value {
+            color: var(--allmight-yellow);
+            letter-spacing: 1px;
+        }
+
+        .reset-btn {
+            background-color: var(--allmight-yellow);
+            border: 3px solid white;
+            border-radius: 50%;
+            width: 46px;
+            height: 46px;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 3px 0 rgba(255,255,255,0.3);
+            transition: transform 0.15s;
+        }
+
+        .reset-btn:active {
+            transform: scale(0.92);
+        }
+
+        /* 모바일 조작 모드 전환 컨트롤 (핵심 UX) */
+        .mobile-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            justify-content: space-between;
+            background-color: #e4e4e7;
+            padding: 8px;
+            border: 3px solid var(--comic-black);
+            border-radius: 8px;
+        }
+
+        .mode-btn {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 10px;
+            font-weight: 900;
+            font-size: 0.95rem;
+            border: 3px solid var(--comic-black);
+            border-radius: 6px;
+            cursor: pointer;
+            background-color: white;
+            color: var(--comic-black);
+            transition: all 0.15s;
+        }
+
+        .mode-btn.active-dig {
+            background-color: var(--deku-green);
+            color: white;
+            box-shadow: inset 0 -3px 0 rgba(0,0,0,0.3);
+        }
+
+        .mode-btn.active-flag {
+            background-color: var(--allmight-red);
+            color: white;
+            box-shadow: inset 0 -3px 0 rgba(0,0,0,0.3);
+        }
+
+        /* 게임 보드 래퍼 (가로 스크롤 방지 및 반응형 그리드) */
+        .board-wrapper {
+            width: 100%;
+            background-color: var(--comic-black);
+            padding: 6px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .game-board {
+            display: grid;
+            width: 100%;
+            gap: 2px;
+            background-color: var(--comic-black);
+        }
+
+        /* 개별 셀 스타일 */
+        .cell {
+            aspect-ratio: 1 / 1;
+            background-color: #3f3f46;
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            cursor: pointer;
+            position: relative;
+            transition: background-color 0.1s, transform 0.08s;
+            box-shadow: inset 0 2px 0 rgba(255,255,255,0.2), inset 0 -2px 0 rgba(0,0,0,0.4);
+        }
+
+        .cell:active:not(.revealed) {
+            transform: scale(0.92);
+        }
+
+        /* 열린 셀 스타일 */
+        .cell.revealed {
+            background-color: #f4f4f5;
+            box-shadow: none;
+            cursor: default;
+        }
+
+        /* 빌런(지뢰) 폭발 셀 */
+        .cell.mine-exploded {
+            background-color: var(--allmight-red) !important;
+            animation: shake 0.35s ease-in-out;
+        }
+
+        .cell.mine-revealed {
+            background-color: #fca5a5;
+        }
+
+        /* 깃발(히어로 마크) 표시된 셀 */
+        .cell.flagged {
+            background-color: #fef08a;
+        }
+
+        /* 숫자별 컬러 (나히아 캐릭터 상징색 매칭) */
+        .num-1 { color: #0055a5; } /* 올마이트 블루 */
+        .num-2 { color: #1b8a5a; } /* 데쿠 그린 */
+        .num-3 { color: #e62429; } /* 바쿠고 레드 */
+        .num-4 { color: #6b21a8; } /* 신소 퍼플 */
+        .num-5 { color: #b45309; } /* 엔데버 앰버 */
+        .num-6 { color: #0891b2; } /* 토도로키 아이스 시안 */
+        .num-7 { color: #18181b; } /* 아이자와 블랙 */
+        .num-8 { color: #be185d; } /* 우라라카 핑크 */
+
+        /* 히어로 스킬(힌트) 버튼 */
+        .skill-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .skill-btn {
+            width: 100%;
+            padding: 10px;
+            background: linear-gradient(90deg, var(--allmight-red), #b91c1c);
+            color: var(--allmight-yellow);
+            font-family: 'Black Han Sans', sans-serif;
+            font-size: 1.05rem;
+            letter-spacing: 0.5px;
+            border: 3px solid var(--comic-black);
+            border-radius: 8px;
+            box-shadow: 3px 3px 0px var(--comic-black);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: transform 0.1s;
+        }
+
+        .skill-btn:active:not(:disabled) {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0px var(--comic-black);
+        }
+
+        .skill-btn:disabled {
+            background: #a1a1aa;
+            color: #e4e4e7;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        /* 결과 모달 (만화 컷신 스타일) */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.75);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 16px;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+            animation: popIn 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .modal-card {
+            background-color: white;
+            border: 4px solid var(--comic-black);
+            box-shadow: 10px 10px 0px var(--allmight-yellow);
+            border-radius: 12px;
+            padding: 24px 20px;
+            max-width: 380px;
+            width: 100%;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .modal-title {
+            font-family: 'Black Han Sans', sans-serif;
+            font-size: 2rem;
+            line-height: 1.1;
+            text-shadow: 2px 2px 0px var(--comic-black);
+        }
+
+        .modal-title.win {
+            color: var(--allmight-yellow);
+            -webkit-text-stroke: 1.5px var(--comic-black);
+        }
+
+        .modal-title.lose {
+            color: var(--allmight-red);
+        }
+
+        .modal-quote {
+            background-color: #f4f4f5;
+            border: 2px dashed var(--comic-black);
+            padding: 10px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: #27272a;
+        }
+
+        .modal-stats {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #52525b;
+        }
+
+        .modal-btn {
+            background-color: var(--deku-green);
+            color: white;
+            font-family: 'Black Han Sans', sans-serif;
+            font-size: 1.2rem;
+            padding: 12px;
+            border: 3px solid var(--comic-black);
+            border-radius: 8px;
+            box-shadow: 4px 4px 0px var(--comic-black);
+            cursor: pointer;
+        }
+
+        .modal-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0px var(--comic-black);
+        }
+
+        /* 안내 푸터 */
+        .guide-text {
+            font-size: 0.78rem;
+            color: #52525b;
+            text-align: center;
+            line-height: 1.4;
+        }
+
+        /* 애니메이션 */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-4px) rotate(-3deg); }
+            40% { transform: translateX(4px) rotate(3deg); }
+            60% { transform: translateX(-3px); }
+            80% { transform: translateX(3px); }
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="comic-container">
+        <!-- 헤더 -->
+        <header>
+            <div class="badge">U.A. HIGH SCHOOL TRAINING</div>
+            <h1>나히아 지뢰찾기</h1>
+        </header>
+
+        <!-- 난이도 선택 -->
+        <div class="difficulty-bar">
+            <button class="diff-btn active" data-level="easy">유에이 입시<br><small>(9×9 / 10빌런)</small></button>
+            <button class="diff-btn" data-level="medium">임시 면허<br><small>(12×12 / 22빌런)</small></button>
+            <button class="diff-btn" data-level="hard">프로 히어로<br><small>(15×15 / 40빌런)</small></button>
+        </div>
+
+        <!-- 상단 상태바 -->
+        <div class="status-panel">
+            <div class="stat-box" title="남은 빌런 수">
+                <span>😈</span>
+                <span class="stat-value" id="mine-count">010</span>
+            </div>
+            
+            <button class="reset-btn" id="reset-btn" title="새 훈련 시작">🥦</button>
+            
+            <div class="stat-box right" title="경과 시간">
+                <span>⏱️</span>
+                <span class="stat-value" id="timer">000</span>
+            </div>
+        </div>
+
+        <!-- 모바일 친화적 조작 모드 전환 -->
+        <div class="mobile-controls">
+            <button class="mode-btn active-dig" id="mode-dig">
+                <span>⚡</span> 정찰 (칸 열기)
+            </button>
+            <button class="mode-btn" id="mode-flag">
+                <span>🚩</span> 빌런 마킹 (깃발)
+            </button>
+        </div>
+
+        <!-- 지뢰찾기 그리드 보드 -->
+        <div class="board-wrapper">
+            <div class="game-board" id="game-board"></div>
+        </div>
+
+        <!-- 히어로 개성(스킬) 버튼 -->
+        <div class="skill-bar">
+            <button class="skill-btn" id="skill-btn">
+                <span>💥</span> 원 포 올 : 안전 구역 스캔 (1회)
+            </button>
+        </div>
+
+        <!-- 조작 안내 -->
+        <div class="guide-text">
+            💡 <b>모바일:</b> 상단 버튼으로 [정찰/마킹] 전환 또는 칸을 <b>길게 누르기</b>로 빌런 표시!<br>
+            💻 <b>PC:</b> 좌클릭(정찰) / 우클릭(빌런 마킹) / 열린 숫자 클릭(주변 자동 정찰)
+        </div>
+    </div>
+
+    <!-- 게임 결과 모달 -->
+    <div class="modal-overlay" id="result-modal">
+        <div class="modal-card">
+            <div id="modal-emoji" style="font-size: 3.5rem;">🏆</div>
+            <h2 class="modal-title win" id="modal-title">PLUS ULTRA!!</h2>
+            <p class="modal-quote" id="modal-quote">"이제 괜찮다! 왜냐하면 내가 왔으니까!"</p>
+            <div class="modal-stats" id="modal-stats">클리어 타임: 00초</div>
+            <button class="modal-btn" id="modal-restart-btn">다시 훈련하기</button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 나히아(나의 히어로 아카데미아) 테마 지뢰찾기 게임 로직
+         * 단일 파일 구조로 깃허브 페이지 배포 및 모바일 터치 환경에 최적화됨
+         */
+
+        // 난이도 설정
+        const LEVELS = {
+            easy: { rows: 9, cols: 9, mines: 10, name: '유에이 입시' },
+            medium: { rows: 12, cols: 12, mines: 22, name: '임시 면허' },
+            hard: { rows: 15, cols: 15, mines: 40, name: '프로 히어로' }
+        };
+
+        // 나히아 캐릭터 명대사 데이터
+        const QUOTES = {
+            win: [
+                "\"더 너머로! PLUS ULTRA!!\" - 올마이트",
+                "\"구해달라는 얼굴을 하고 있었으니까!\" - 미도리야 이즈쿠",
+                "\"내가 1등이 된다! 완벽한 1등으로!\" - 바쿠고 카츠키",
+                "\"되고 싶은 자신을 제대로 봐!\" - 토도로키 쇼토"
+            ],
+            lose: [
+                "\"빌런 연합의 기습이다! 다시 전열을 가다듬자!\" - 아이자와 쇼타",
+                "\"아직 한계가 아니야... 다음엔 반드시 구해낼 거야!\" - 데쿠",
+                "\"망할! 이런 곳에서 당할 내가 아니라고!\" - 바쿠고"
+            ]
+        };
+
+        // 게임 상태 변수
+        let currentLevel = 'easy';
+        let rows = LEVELS.easy.rows;
+        let cols = LEVELS.easy.cols;
+        let totalMines = LEVELS.easy.mines;
+
+        let board = [];
+        let isGameOver = false;
+        let isFirstClick = true;
+        let flagsPlaced = 0;
+        let revealedCount = 0;
+        let timerInterval = null;
+        let secondsElapsed = 0;
+        let currentMode = 'dig'; // 'dig' 또는 'flag'
+        let skillUsed = false;
+
+        // DOM 요소 참조
+        const boardEl = document.getElementById('game-board');
+        const mineCountEl = document.getElementById('mine-count');
+        const timerEl = document.getElementById('timer');
+        const resetBtn = document.getElementById('reset-btn');
+        const diffBtns = document.querySelectorAll('.diff-btn');
+        const modeDigBtn = document.getElementById('mode-dig');
+        const modeFlagBtn = document.getElementById('mode-flag');
+        const skillBtn = document.getElementById('skill-btn');
+        const modalOverlay = document.getElementById('result-modal');
+        const modalEmoji = document.getElementById('modal-emoji');
+        const modalTitle = document.getElementById('modal-title');
+        const modalQuote = document.getElementById('modal-quote');
+        const modalStats = document.getElementById('modal-stats');
+        const modalRestartBtn = document.getElementById('modal-restart-btn');
+
+        /**
+         * 게임 초기화 함수
+         */
+        function initGame() {
+            // 타이머 정지 및 초기화
+            clearInterval(timerInterval);
+            timerInterval = null;
+            secondsElapsed = 0;
+            updateTimerDisplay();
+
+            // 상태 초기화
+            const config = LEVELS[currentLevel];
+            rows = config.rows;
+            cols = config.cols;
+            totalMines = config.mines;
+            isGameOver = false;
+            isFirstClick = true;
+            flagsPlaced = 0;
+            revealedCount = 0;
+            skillUsed = false;
+
+            // UI 초기화
+            resetBtn.textContent = '🥦';
+            skillBtn.disabled = false;
+            skillBtn.innerHTML = '<span>💥</span> 원 포 올 : 안전 구역 스캔 (1회)';
+            modalOverlay.classList.remove('show');
+            updateMineCounter();
+
+            // 보드 데이터 구조 생성
+            board = Array.from({ length: rows }, (_, r) =>
+                Array.from({ length: cols }, (_, c) => ({
+                    r,
+                    c,
+                    isMine: false,
+                    isRevealed: false,
+                    isFlagged: false,
+                    neighborMines: 0
+                }))
+            );
+
+            renderBoard();
+        }
+
+        /**
+         * 첫 클릭 시 안전을 보장하며 빌런(지뢰) 배치
+         */
+        function placeMines(safeRow, safeCol) {
+            let placed = 0;
+            while (placed < totalMines) {
+                const r = Math.floor(Math.random() * rows);
+                const c = Math.floor(Math.random() * cols);
+
+                // 첫 클릭 위치 및 인접 8칸에는 지뢰를 배치하지 않음 (쾌적한 초반 플레이)
+                const isSafeZone = Math.abs(r - safeRow) <= 1 && Math.abs(c - safeCol) <= 1;
+
+                if (!board[r][c].isMine && !isSafeZone) {
+                    board[r][c].isMine = true;
+                    placed++;
+                }
+            }
+
+            // 각 셀 주변의 빌런 수 계산
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    if (!board[r][c].isMine) {
+                        board[r][c].neighborMines = countNeighborMines(r, c);
+                    }
+                }
+            }
+        }
+
+        /**
+         * 주변 8방향의 빌런 개수 반환
+         */
+        function countNeighborMines(row, col) {
+            let count = 0;
+            for (let dr = -1; dr <= 1; dr++) {
+                for (let dc = -1; dc <= 1; dc++) {
+                    if (dr === 0 && dc === 0) continue;
+                    const nr = row + dr;
+                    const nc = col + dc;
+                    if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && board[nr][nc].isMine) {
+                        count++;
+                    }
+                }
+            }
+            return count;
+        }
+
+        /**
+         * 그리드 DOM 생성 및 이벤트 바인딩 (모바일 롱프레스 & PC 우클릭 지원)
+         */
+        function renderBoard() {
+            boardEl.innerHTML = '';
+            boardEl.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+
+            // 난이도에 따른 폰트 크기 조절
+            const fontSize = currentLevel === 'easy' ? '1.15rem' : currentLevel === 'medium' ? '0.95rem' : '0.8rem';
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const cellEl = document.createElement('div');
+                    cellEl.className = 'cell';
+                    cellEl.style.fontSize = fontSize;
+                    cellEl.dataset.r = r;
+                    cellEl.dataset.c = c;
+
+                    // 길게 누르기(롱프레스) 감지용 타이머
+                    let pressTimer = null;
+                    let isLongPress = false;
+
+                    // 터치 시작 (모바일)
+                    cellEl.addEventListener('touchstart', (e) => {
+                        if (isGameOver) return;
+                        isLongPress = false;
+                        pressTimer = setTimeout(() => {
+                            isLongPress = true;
+                            // 진동 피드백 (지원 기기)
+                            if (navigator.vibrate) navigator.vibrate(40);
+                            toggleFlag(r, c);
+                        }, 380);
+                    }, { passive: true });
+
+                    cellEl.addEventListener('touchend', () => {
+                        clearTimeout(pressTimer);
+                    });
+
+                    cellEl.addEventListener('touchmove', () => {
+                        clearTimeout(pressTimer);
+                    }, { passive: true });
+
+                    // 일반 클릭 / 탭
+                    cellEl.addEventListener('click', (e) => {
+                        if (isLongPress) {
+                            isLongPress = false;
+                            return;
+                        }
+                        handleCellAction(r, c);
+                    });
+
+                    // PC 우클릭 (깃발 토글)
+                    cellEl.addEventListener('contextmenu', (e) => {
+                        e.preventDefault();
+                        if (!isGameOver) {
+                            toggleFlag(r, c);
+                        }
+                    });
+
+                    boardEl.appendChild(cellEl);
+                }
+            }
+        }
+
+        /**
+         * 셀 클릭/탭 처리 (현재 모드 및 열린 셀 코드 기능 포함)
+         */
+        function handleCellAction(r, c) {
+            if (isGameOver) return;
+            const cell = board[r][c];
+
+            // 이미 열린 숫자를 클릭했을 때 주변 깃발 수가 일치하면 나머지 자동 오픈 (Chording)
+            if (cell.isRevealed) {
+                if (cell.neighborMines > 0) {
+                    chordCell(r, c);
+                }
+                return;
+            }
+
+            // 모바일 깃발 모드일 경우
+            if (currentMode === 'flag') {
+                toggleFlag(r, c);
+                return;
+            }
+
+            // 깃발이 꽂힌 칸은 정찰 불가
+            if (cell.isFlagged) return;
+
+            // 첫 클릭 시 지뢰 배치 및 타이머 시작
+            if (isFirstClick) {
+                isFirstClick = false;
+                placeMines(r, c);
+                startTimer();
+            }
+
+            revealCell(r, c);
+        }
+
+        /**
+         * 셀 열기 (재귀적 빈 칸 확장 포함)
+         */
+        function revealCell(r, c) {
+            const cell = board[r][c];
+            if (cell.isRevealed || cell.isFlagged) return;
+
+            cell.isRevealed = true;
+            revealedCount++;
+
+            const cellEl = getCellElement(r, c);
+            cellEl.classList.add('revealed');
+
+            // 빌런(지뢰)을 밟았을 때
+            if (cell.isMine) {
+                cellEl.classList.add('mine-exploded');
+                cellEl.textContent = '💥';
+                gameOver(false);
+                return;
+            }
+
+            // 주변 빌런 숫자 표시
+            if (cell.neighborMines > 0) {
+                cellEl.textContent = cell.neighborMines;
+                cellEl.classList.add(`num-${cell.neighborMines}`);
+            } else {
+                // 주변에 빌런이 없으면 인접 8칸 자동 확장
+                for (let dr = -1; dr <= 1; dr++) {
+                    for (let dc = -1; dc <= 1; dc++) {
+                        if (dr === 0 && dc === 0) continue;
+                        const nr = r + dr;
+                        const nc = c + dc;
+                        if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
+                            revealCell(nr, nc);
+                        }
+                    }
+                }
+            }
+
+            checkWinCondition();
+        }
+
+        /**
+         * 이미 열린 숫자 칸을 눌렀을 때 주변 깃발 수가 맞으면 나머지 칸 한 번에 열기
+         */
+        function chordCell(r, c) {
+            const cell = board[r][c];
+            let flagCount = 0;
+            const unrevealedNeighbors = [];
+
+            for (let dr = -1; dr <= 1; dr++) {
+                for (let dc = -1; dc <= 1; dc++) {
+                    if (dr === 0 && dc === 0) continue;
+                    const nr = r + dr;
+                    const nc = c + dc;
+                    if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
+                        const neighbor = board[nr][nc];
+                        if (neighbor.isFlagged) {
+                            flagCount++;
+                        } else if (!neighbor.isRevealed) {
+                            unrevealedNeighbors.push(neighbor);
+                        }
+                    }
+                }
+            }
+
+            if (flagCount === cell.neighborMines && unrevealedNeighbors.length > 0) {
+                unrevealedNeighbors.forEach(n => {
+                    if (!isGameOver) {
+                        revealCell(n.r, n.c);
+                    }
+                });
+            }
+        }
+
+        /**
+         * 빌런 마킹(깃발) 토글
+         */
+        function toggleFlag(r, c) {
+            const cell = board[r][c];
+            if (cell.isRevealed || isGameOver) return;
+
+            const cellEl = getCellElement(r, c);
+
+            if (cell.isFlagged) {
+                cell.isFlagged = false;
+                flagsPlaced--;
+                cellEl.classList.remove('flagged');
+                cellEl.textContent = '';
+            } else {
+                cell.isFlagged = true;
+                flagsPlaced++;
+                cellEl.classList.add('flagged');
+                cellEl.textContent = '🚩';
+            }
+
+            updateMineCounter();
+        }
+
+        /**
+         * 히어로 개성 스킬: 안전한 구역 1곳을 자동으로 찾아 열어줌
+         */
+        function useHeroSkill() {
+            if (isGameOver || skillUsed) return;
+
+            // 첫 클릭 전이라면 중앙을 안전하게 오픈
+            if (isFirstClick) {
+                const midR = Math.floor(rows / 2);
+                const midC = Math.floor(cols / 2);
+                handleCellAction(midR, midC);
+                skillUsed = true;
+                skillBtn.disabled = true;
+                skillBtn.innerHTML = '<span>✅</span> 개성 발동 완료!';
+                return;
+            }
+
+            // 아직 열리지 않았고 지뢰가 아닌 안전한 칸 목록 수집
+            const safeCells = [];
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    if (!board[r][c].isRevealed && !board[r][c].isMine && !board[r][c].isFlagged) {
+                        safeCells.push(board[r][c]);
+                    }
+                }
+            }
+
+            if (safeCells.length > 0) {
+                // 숫자가 0인 빈 칸을 우선적으로 추천
+                const zeroCells = safeCells.filter(cell => cell.neighborMines === 0);
+                const targetPool = zeroCells.length > 0 ? zeroCells : safeCells;
+                const chosen = targetPool[Math.floor(Math.random() * targetPool.length)];
+
+                skillUsed = true;
+                skillBtn.disabled = true;
+                skillBtn.innerHTML = '<span>✅</span> 개성 발동 완료!';
+
+                revealCell(chosen.r, chosen.c);
+            }
+        }
+
+        /**
+         * 승리 조건 확인
+         */
+        function checkWinCondition() {
+            const totalSafeCells = rows * cols - totalMines;
+            if (revealedCount === totalSafeCells && !isGameOver) {
+                gameOver(true);
+            }
+        }
+
+        /**
+         * 게임 종료 처리 (승리 / 패배)
+         */
+        function gameOver(isWin) {
+            isGameOver = true;
+            clearInterval(timerInterval);
+
+            if (isWin) {
+                resetBtn.textContent = '🏆';
+                // 남은 빌런 위치에 자동으로 깃발 표시
+                for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < cols; c++) {
+                        if (board[r][c].isMine && !board[r][c].isFlagged) {
+                            const cellEl = getCellElement(r, c);
+                            cellEl.classList.add('flagged');
+                            cellEl.textContent = '🚩';
+                        }
+                    }
+                }
+                mineCountEl.textContent = '000';
+                showResultModal(true);
+            } else {
+                resetBtn.textContent = '💀';
+                // 모든 숨겨진 빌런 위치 공개
+                for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < cols; c++) {
+                        const cell = board[r][c];
+                        const cellEl = getCellElement(r, c);
+                        if (cell.isMine && !cell.isRevealed) {
+                            cellEl.classList.add('revealed', 'mine-revealed');
+                            cellEl.textContent = '😈';
+                        } else if (!cell.isMine && cell.isFlagged) {
+                            // 잘못 꽂은 깃발 표시
+                            cellEl.textContent = '❌';
+                        }
+                    }
+                }
+                setTimeout(() => showResultModal(false), 650);
+            }
+        }
+
+        /**
+         * 결과 모달 띄우기
+         */
+        function showResultModal(isWin) {
+            const quoteList = isWin ? QUOTES.win : QUOTES.lose;
+            const randomQuote = quoteList[Math.floor(Math.random() * quoteList.length)];
+
+            if (isWin) {
+                modalEmoji.textContent = '🦸‍♂️';
+                modalTitle.textContent = 'PLUS ULTRA!!';
+                modalTitle.className = 'modal-title win';
+                modalStats.textContent = `[${LEVELS[currentLevel].name}] 클리어 기록: ${secondsElapsed}초`;
+            } else {
+                modalEmoji.textContent = '💥';
+                modalTitle.textContent = '훈련 실패...';
+                modalTitle.className = 'modal-title lose';
+                modalStats.textContent = `빌런의 함정에 걸렸습니다! (버틴 시간: ${secondsElapsed}초)`;
+            }
+
+            modalQuote.textContent = randomQuote;
+            modalOverlay.classList.add('show');
+        }
+
+        /**
+         * 보조 유틸리티 함수들
+         */
+        function getCellElement(r, c) {
+            return boardEl.children[r * cols + c];
+        }
+
+        function updateMineCounter() {
+            const remaining = Math.max(-99, totalMines - flagsPlaced);
+            mineCountEl.textContent = remaining < 0 
+                ? `-${String(Math.abs(remaining)).padStart(2, '0')}` 
+                : String(remaining).padStart(3, '0');
+        }
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                secondsElapsed++;
+                if (secondsElapsed > 999) secondsElapsed = 999;
+                updateTimerDisplay();
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            timerEl.textContent = String(secondsElapsed).padStart(3, '0');
+        }
+
+        /**
+         * 이벤트 리스너 등록
+         */
+        // 난이도 변경
+        diffBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                diffBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentLevel = btn.dataset.level;
+                initGame();
+            });
+        });
+
+        // 모바일 조작 모드 전환 (정찰 <-> 빌런 마킹)
+        modeDigBtn.addEventListener('click', () => {
+            currentMode = 'dig';
+            modeDigBtn.classList.add('active-dig');
+            modeFlagBtn.classList.remove('active-flag');
+        });
+
+        modeFlagBtn.addEventListener('click', () => {
+            currentMode = 'flag';
+            modeFlagBtn.classList.add('active-flag');
+            modeDigBtn.classList.remove('active-dig');
+        });
+
+        // 리셋 버튼 및 모달 재시작 버튼
+        resetBtn.addEventListener('click', initGame);
+        modalRestartBtn.addEventListener('click', initGame);
+
+        // 원 포 올 스킬 버튼
+        skillBtn.addEventListener('click', useHeroSkill);
+
+        // 초기 게임 시작
+        window.addEventListener('DOMContentLoaded', initGame);
+    </script>
+</body>
+</html>
